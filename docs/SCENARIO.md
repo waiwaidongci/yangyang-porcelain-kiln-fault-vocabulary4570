@@ -20,3 +20,13 @@
 | 14 | `replay-reading-trace` | `changed`、`outcome` |
 | 15 | `resolve-repair-case` | `status`、`report` |
 | 16 | `review-reading-trace` | `review_sequence` |
+
+## 1060 ℃ 分写与出处卡结案
+
+`fixtures/north-kiln-closure.json` 是独立的 22 步端到端场景，覆盖：1060 ℃ 分写后冲突仍为一段（`check-firing-clause-overlaps` 的 `violations=1`，段为 `white pepper/soak/oxidation/1020`–`1100`）、华氏等值查询、调阅单冻结领盘动作、`plan-repair-closure` 的卡集选择与覆盖/叫回回读、缺返查单时 `close-repair-order` 返回 409、返查单幂等开具、结案回读与单号回查。运行：
+
+```sh
+python3 -m service --db state/north-closure.sqlite3 demo --scenario fixtures/north-kiln-closure.json
+```
+
+对应回归见 `tests/test_north_kiln_closure.py`。

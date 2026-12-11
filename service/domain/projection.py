@@ -1,8 +1,45 @@
 """Fold deliveries into versioned source indexes with per-entity revision fences."""
 import json
+from collections import OrderedDict
 
 from ..errors import ServiceError
 from . import intake, semantics
+
+# Published projections are append-only: the rows at a fixed generation never
+# change.  The query hot path rebuilds and JSON-parses the whole index on every
+# lookup, so cache parsed records per (database file, generation).  The cache is
+# process-local and content addressed; a generation's projection is immutable.
+_VIEW_CACHE = OrderedDict()
+_VIEW_CACHE_LIMIT = 64
+
+
+def _database_file(db):
+    try:
+        row = db.execute('PRAGMA database_list').fetchone()
+    except Exception:
+        return ''
+    if row is None or len(row) <= 2:
+        return ''
+    return row[2] or ''
+
+
+def cached_records(db, number):
+    location = _database_file(db)
+    if not location:
+        rows = latest(db, number)
+        return [row_to_record(row) for row in rows.values()]
+    key = (location, number)
+    cached = _VIEW_CACHE.get(key)
+    if cached is not None:
+        _VIEW_CACHE.move_to_end(key)
+        return cached
+    rows = latest(db, number)
+    records = [row_to_record(row) for row in rows.values()]
+    _VIEW_CACHE[key] = records
+    _VIEW_CACHE.move_to_end(key)
+    while len(_VIEW_CACHE) > _VIEW_CACHE_LIMIT:
+        _VIEW_CACHE.popitem(last=False)
+    return records
 
 
 def setup(db):
@@ -51,8 +88,10 @@ def row_to_record(row):
 
 
 def view(db, number, scope=None):
-    rows = latest(db, number)
-    return [row_to_record(row) for row in rows.values() if scope is None or row['scope'] == scope]
+    records = cached_records(db, number)
+    if scope is None:
+        return list(records)
+    return [record for record in records if record['scope'] == scope]
 
 
 def ensure_head(db, data):

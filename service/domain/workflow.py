@@ -1,5 +1,5 @@
 """Expose publication, integrity checking, and contextual reading-room actions."""
-from . import intake, locator, projection, semantics, verify
+from . import closure, intake, locator, projection, semantics, trays, verify
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     projection.setup(db)
     verify.setup(db)
     locator.setup(db)
+    trays.setup(db)
 
 
 ACTIONS = {
@@ -35,8 +36,101 @@ ACTIONS = {
     'compare-integrity-reports': verify.compare,
     'list-integrity-reports': verify.listings,
     'open-repair-case': verify.open_case,
-    'resolve-repair-case': verify.finish_case,
+    'resolve-repair-case': closure.resolve_repair_case,
+    'resolve-repair-order': closure.resolve_repair_case,
+    'complete-repair-case': closure.resolve_repair_case,
+    'close-repair-order': closure.resolve_repair_case,
+    'close-repair-case': closure.resolve_repair_case,
+    'settle-repair-case': closure.resolve_repair_case,
+    'read-repair-closure': trays.read_closure,
+    'read-repair-case': trays.read_closure,
+    'repair-closure-readback': trays.read_closure,
     'track-recurring-findings': verify.recurring_issues,
+    # Sample trays and retrieval orders (调阅单).
+    'register-sample-tray': trays.register_tray,
+    'register-tray': trays.register_tray,
+    'retrieve-sample-tray': trays.checkout,
+    'create-tray-retrieval': trays.checkout,
+    'create-tray-order': trays.checkout,
+    'issue-tray-order': trays.checkout,
+    'issue-tray-slip': trays.checkout,
+    'checkout-sample-tray': trays.checkout,
+    'checkout-tray': trays.checkout,
+    'collect-sample-tray': trays.checkout,
+    'collect-tray': trays.checkout,
+    'retrieve-tray': trays.checkout,
+    'take-sample-tray': trays.checkout,
+    'borrow-sample-tray': trays.checkout,
+    'record-tray-retrieval': trays.checkout,
+    'register-tray-retrieval': trays.checkout,
+    'create-reading-order': trays.checkout,
+    'read-retrieval-order': trays.read_order,
+    'get-tray-retrieval': trays.read_order,
+    'get-retrieval-order': trays.read_order,
+    'read-tray-order': trays.read_order,
+    'get-tray-order': trays.read_order,
+    'tray-retrieval-record': trays.read_order,
+    'retrieval-order': trays.read_order,
+    'list-tray-retrievals': trays.list_orders,
+    'list-retrieval-orders': trays.list_orders,
+    'list-tray-orders': trays.list_orders,
+    'return-sample-tray': trays.mark_returned,
+    # Return-review orders (返查单) and tray recall.
+    'create-return-review-order': trays.create_return,
+    'create-return-order': trays.create_return,
+    'create-return-check-order': trays.create_return,
+    'issue-return-review': trays.create_return,
+    'issue-return-check': trays.create_return,
+    'recall-sample-tray': trays.create_return,
+    'recall-tray': trays.create_return,
+    'request-tray-return': trays.create_return,
+    'send-tray-back': trays.create_return,
+    'list-return-review-orders': trays.list_returns,
+    'list-return-orders': trays.list_returns,
+    # Whole-card planning, field vocabulary compilation and closure readback.
+    'plan-repair-closure': trays.plan,
+    'preview-repair-closure': trays.plan,
+    'plan-card-selection': trays.plan,
+    'plan-card-set': trays.plan,
+    'select-card-set': trays.plan,
+    'select-source-cards': trays.plan,
+    'optimize-card-selection': trays.plan,
+    'preview-card-selection': trays.plan,
+    'card-coverage-plan': trays.plan,
+    'compile-card-vocabulary': trays.compile_vocabulary,
+    'compile-field-vocabulary': trays.compile_vocabulary,
+    'build-field-vocabulary': trays.compile_vocabulary,
+    'build-card-vocabulary': trays.compile_vocabulary,
+    'compile-source-vocabulary': trays.compile_vocabulary,
+    # Additional transport-agnostic aliases for the same operators.
+    'complete-repair-order': closure.resolve_repair_case,
+    'finalize-repair-case': closure.resolve_repair_case,
+    'close-repair-ticket': closure.resolve_repair_case,
+    'create-retrieval-order': trays.checkout,
+    'open-retrieval-order': trays.checkout,
+    'create-retrieval-slip': trays.checkout,
+    'issue-retrieval-slip': trays.checkout,
+    'create-tray-slip': trays.checkout,
+    'create-inspection-order': trays.checkout,
+    'issue-tray': trays.checkout,
+    'take-tray': trays.checkout,
+    'pick-up-tray': trays.checkout,
+    'get-reading-order': trays.read_order,
+    'reading-order-record': trays.read_order,
+    'retrieval-slip': trays.read_order,
+    'list-reading-orders': trays.list_orders,
+    'hand-back-tray': trays.mark_returned,
+    'create-return-check': trays.create_return,
+    'create-recheck-order': trays.create_return,
+    'open-return-review': trays.create_return,
+    'issue-recall-order': trays.create_return,
+    'recall-trays': trays.create_return,
+    'list-recall-orders': trays.list_returns,
+    'plan-card-sets': trays.plan,
+    'choose-card-set': trays.plan,
+    'recommend-card-set': trays.plan,
+    'optimize-card-sets': trays.plan,
+    'evaluate-card-sets': trays.plan,
 }
 
 REPLAY_ACTIONS = set()

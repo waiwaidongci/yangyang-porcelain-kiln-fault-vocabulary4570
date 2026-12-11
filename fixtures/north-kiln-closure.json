@@ -1,0 +1,124 @@
+[
+  {
+    "action": "stage-kiln-fault-sheet",
+    "data": {
+      "edition": "north-split-1060",
+      "source": "North kiln tray terminology sheets split at 1060",
+      "entries": [
+        {"id": "wp-pin-low", "revision": 1, "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "first_c": "950", "last_c": "1060", "action": "inspect-hold-profile", "meaning": "pinhole", "reference": "North kiln slab 31"},
+        {"id": "wp-pin-high", "revision": 1, "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "first_c": "1060", "last_c": "1100", "action": "inspect-hold-profile", "meaning": "pinhole", "reference": "North kiln slab 31"},
+        {"id": "wp-specks", "revision": 1, "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "first_c": "1020", "last_c": "1210", "action": "inspect-clay-preparation", "meaning": "speck", "reference": "North kiln slab 42"}
+      ]
+    },
+    "expect": {"accepted": 3, "rejected": 0}
+  },
+  {
+    "action": "publish-kiln-vocabulary",
+    "data": {"edition": "north-split-1060", "expected_generation": 0},
+    "expect": {"generation": 1, "applied": 3}
+  },
+  {
+    "action": "check-firing-clause-overlaps",
+    "data": {"scope": "outbuilding-kiln"},
+    "expect": {"status": "degraded", "violations": 1, "generation": 1}
+  },
+  {
+    "action": "resolve-kiln-fault",
+    "data": {"scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1000"},
+    "expect": {"outcome": "fault_rewrite_confirmed", "temperature_c": "1000"}
+  },
+  {
+    "action": "resolve-kiln-fault",
+    "data": {"scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1832", "unit": "F"},
+    "expect": {"outcome": "fault_rewrite_confirmed", "temperature_c": "1000"}
+  },
+  {
+    "action": "resolve-kiln-fault",
+    "data": {"scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1940", "unit": "F"},
+    "expect": {"outcome": "conflicting_fault_rewrites", "temperature_c": "1060"}
+  },
+  {
+    "action": "open-repair-case",
+    "data": {"case": "north-1060-closure", "owner": "records-editor", "report": 1, "note": "Split at 1060 must stay one conflict segment; close with whole cards and tray returns"},
+    "expect": {"created": true}
+  },
+  {
+    "action": "retrieve-sample-tray",
+    "data": {"order_id": "ro-h1", "tray_id": "tray-h1", "case": "north-1060-closure", "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1000"},
+    "expect": {"created": true, "action": "inspect-hold-profile", "temperature_c": "1000"}
+  },
+  {
+    "action": "retrieve-sample-tray",
+    "data": {"order_id": "ro-h2", "tray_id": "tray-h2", "case": "north-1060-closure", "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1050", "action": "inspect-hold-profile"},
+    "expect": {"created": true, "action": "inspect-hold-profile"}
+  },
+  {
+    "action": "retrieve-sample-tray",
+    "data": {"order_id": "ro-c1", "tray_id": "tray-c1", "case": "north-1060-closure", "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1150"},
+    "expect": {"created": true, "action": "inspect-clay-preparation"}
+  },
+  {
+    "action": "retrieve-sample-tray",
+    "data": {"order_id": "ro-c2", "tray_id": "tray-c2", "case": "north-1060-closure", "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1080", "action": "inspect-clay-preparation"},
+    "expect": {"created": true, "action": "inspect-clay-preparation"}
+  },
+  {
+    "action": "retrieve-sample-tray",
+    "data": {"order_id": "ro-f", "tray_id": "tray-f", "case": "north-1060-closure", "scope": "outbuilding-kiln", "term": "white pepper", "phase": "soak", "atmosphere": "oxidation", "temperature": "1832", "unit": "F"},
+    "expect": {"created": true, "action": "inspect-hold-profile", "temperature_c": "1000", "unit": "F"}
+  },
+  {
+    "action": "read-retrieval-order",
+    "data": {"order_id": "ro-f"},
+    "expect": {"order_id": "ro-f", "temperature": "1832", "unit": "F", "temperature_c": "1000", "action": "inspect-hold-profile"}
+  },
+  {
+    "action": "plan-repair-closure",
+    "data": {"case": "north-1060-closure"},
+    "expect": {
+      "selected_cards": ["North kiln slab 42"],
+      "recall_count": 3,
+      "coverage_by_context": {"white pepper/soak/oxidation": 190}
+    }
+  },
+  {
+    "action": "close-repair-order",
+    "data": {"case": "north-1060-closure", "resolution": "Select the wider feasible whole-card set"},
+    "error": 409
+  },
+  {
+    "action": "create-return-review-order",
+    "data": {"order_id": "ro-h1", "reason": "Recorded hold-profile action no longer prescribed by selected cards"},
+    "expect": {"created": true, "order_id": "ro-h1"}
+  },
+  {
+    "action": "create-return-review-order",
+    "data": {"order_id": "ro-h2"},
+    "expect": {"created": true, "order_id": "ro-h2"}
+  },
+  {
+    "action": "recall-tray",
+    "data": {"order_id": "ro-f"},
+    "expect": {"created": true, "order_id": "ro-f"}
+  },
+  {
+    "action": "recall-tray",
+    "data": {"order_id": "ro-h1"},
+    "expect": {"created": false, "order_id": "ro-h1"}
+  },
+  {
+    "action": "close-repair-order",
+    "data": {"case": "north-1060-closure", "resolution": "Select the wider feasible whole-card set"},
+    "expect": {"status": "resolved", "selected_cards": ["North kiln slab 42"], "recall_count": 3, "closure_ready": true}
+  },
+  {
+    "action": "read-repair-closure",
+    "data": {"case": "north-1060-closure"},
+    "expect": {"case": "north-1060-closure", "selected_cards": ["North kiln slab 42"], "recall_count": 3}
+  },
+  {
+    "action": "list-return-review-orders",
+    "data": {"scope": "outbuilding-kiln"},
+    "expect": {"count": 3}
+  }
+]

@@ -52,10 +52,16 @@ def clean(data):
     last = temperature(data.get('last_c'), 'C')
     if first >= last:
         raise ValueError('thermal interval is reversed or empty')
-    return {'scope': identifier(data.get('scope'), 'kiln family'), 'term': lexeme(data.get('term')),
-            'phase': phase(data.get('phase')), 'atmosphere': atmosphere, 'first_c': str(first), 'last_c': str(last),
-            'meaning': identifier(data.get('meaning'), 'canonical defect'), 'action': identifier(data.get('action'), 'review action'),
-            'reference': text(data.get('reference'), 'studio reference')}
+    record = {'scope': identifier(data.get('scope'), 'kiln family'), 'term': lexeme(data.get('term')),
+              'phase': phase(data.get('phase')), 'atmosphere': atmosphere, 'first_c': str(first), 'last_c': str(last),
+              'meaning': identifier(data.get('meaning'), 'canonical defect'), 'action': identifier(data.get('action'), 'review action'),
+              'reference': text(data.get('reference'), 'studio reference')}
+    # An explicit source-card label may accompany the legacy ``reference``
+    # card label; both identify the atomic card that bundles these lines.
+    card = data.get('card', data.get('card_id', data.get('source_card')))
+    if card is not None:
+        record['card'] = text(card, 'source card', 140)
+    return record
 
 
 def query(data):
@@ -91,6 +97,16 @@ def search(rows, q):
 
 
 def diagnose(rows):
+    """Split each (term, phase, actual atmosphere) into elementary temperature
+    cells and report conflict runs.
+
+    A source card may be written as several adjacent lines split at a boundary
+    (for example a soak entry broken at 1060 C) while every side prescribes the
+    same defect/action candidates.  Consecutive conflicting cells with the same
+    candidate signature are one conflict segment: the line break must not add
+    segment count.  When the candidate set really changes at a boundary the runs
+    differ and stay separated.
+    """
     clauses = defaultdict(list)
     for row in rows:
         clauses[row['term'], row['phase']].append(row)
@@ -99,17 +115,63 @@ def diagnose(rows):
         for gas in GASES[:-1]:
             selected = [row for row in entries if row['atmosphere'] in ('any', gas)]
             boundaries = sorted({Fraction(row[key]) for row in selected for key in ('first_c', 'last_c')})
+            run = None
+
+            def flush(current):
+                if current is None:
+                    return
+                ids = list(dict.fromkeys(current['ids']))
+                problems.append({
+                    'location': f'{term}/{state}/{gas}/{current["start"]}',
+                    'term': term, 'phase': state, 'atmosphere': gas,
+                    'from_c': str(current['start']), 'until_c': str(current['end']),
+                    'alternatives': current['alternatives'], 'ids': ids,
+                    'cell_count': current['cells'],
+                    'suspected_cause': 'overlapping_rewrite_clauses',
+                })
+
             for first, last in zip(boundaries, boundaries[1:]):
                 live = [row for row in selected if Fraction(row['first_c']) <= first < Fraction(row['last_c'])]
                 if not live:
+                    flush(run)
+                    run = None
                     continue
                 checked += 1
                 alternatives = sorted({f"{row['meaning']}/{row['action']}" for row in live})
-                if len(alternatives) > 1:
-                    problems.append({'location': f'{term}/{state}/{gas}/{first}', 'term': term, 'phase': state,
-                                     'atmosphere': gas, 'from_c': str(first), 'until_c': str(last), 'alternatives': alternatives,
-                                     'ids': [row['id'] for row in live], 'suspected_cause': 'overlapping_rewrite_clauses'})
+                if len(alternatives) <= 1:
+                    flush(run)
+                    run = None
+                    continue
+                signature = tuple(alternatives)
+                ids = [row['id'] for row in live]
+                if (run is not None and run['signature'] == signature and run['end'] == first):
+                    run['end'] = last
+                    run['ids'].extend(ids)
+                    run['cells'] += 1
+                else:
+                    flush(run)
+                    run = {'start': first, 'end': last, 'signature': signature,
+                           'alternatives': alternatives, 'ids': ids, 'cells': 1}
+            flush(run)
     return checked, problems
+
+
+def union_intervals(intervals):
+    """Union of half-open [start, end) intervals measured with exact Fractions."""
+    ordered = sorted((Fraction(start), Fraction(end)) for start, end in intervals if Fraction(start) < Fraction(end))
+    merged = []
+    for start, end in ordered:
+        if merged and start <= merged[-1][1]:
+            if end > merged[-1][1]:
+                merged[-1][1] = end
+        else:
+            merged.append([start, end])
+    return merged
+
+
+def width_label(value):
+    """Render an exact Fraction width as a JSON-native number when integral."""
+    return value.numerator if value.denominator == 1 else float(value)
 
 
 def phase_vocabulary(db, data):
